@@ -131,42 +131,84 @@ let players = {};
 let ball = {};
 
 //Inicializamos los objetos del juego
-players[0] = {
-    x: 0,
-    y: CANVAS_HEIGHT/2 - PADDLE_HEIGHT/2,
-    width: PADDLE_WIDTH,
-    height: PADDLE_HEIGHT,
-    color: PADDLE_LEFT_COLOR,
-    score: 0,
-};
-
-players[1] = {
-    x: CANVAS_WIDTH - PADDLE_WIDTH,
-    y: CANVAS_HEIGHT/2 - PADDLE_HEIGHT/2,
-    width: PADDLE_WIDTH,
-    height: PADDLE_HEIGHT,
-    color: PADDLE_RIGHT_COLOR,
-    score: 0,
-};
-
-ball = {
-    x: CANVAS_WIDTH/2,
-    y: CANVAS_HEIGHT/2,
-    radius: BALL_RADIUS,
-    speed: BALL_VELOCITY,
-    velocityX: BALL_VELOCITY,
-    velocityY: BALL_VELOCITY,
-    color: BALL_COLOR,
-};
-
-drawBoard();
-drawScore(players);
-for (let id in [0, 1]) {
-    drawPaddle(getPlayer(id));
+function initGamesObjects() {
+    players[0] = {
+        x: 0,
+        y: CANVAS_HEIGHT/2 - PADDLE_HEIGHT/2,
+        width: PADDLE_WIDTH,
+        height: PADDLE_HEIGHT,
+        color: PADDLE_LEFT_COLOR,
+        score: 0,
+    };
+    
+    players[1] = {
+        x: CANVAS_WIDTH - PADDLE_WIDTH,
+        y: CANVAS_HEIGHT/2 - PADDLE_HEIGHT/2,
+        width: PADDLE_WIDTH,
+        height: PADDLE_HEIGHT,
+        color: PADDLE_RIGHT_COLOR,
+        score: 0,
+    };
+    
+    ball = {
+        x: CANVAS_WIDTH/2,
+        y: CANVAS_HEIGHT/2,
+        radius: BALL_RADIUS,
+        speed: BALL_VELOCITY,
+        velocityX: BALL_VELOCITY,
+        velocityY: BALL_VELOCITY,
+        color: BALL_COLOR,
+    };
+    
+    
 }
-drawBall(ball);
 
+// BUCLE DE JUEGO --------------------------------------------------------------------------------------------------
 
+function update() {
+    console.log('Actualizando los objetos del juego...');
+}
 
+function render() {
+    drawBoard();
+    drawScore(players);
+    for (let id in [0, 1]) {
+        drawPaddle(getPlayer(id));
+    }
+    drawBall(ball);
+}
 
+function next() {
+    console.log('Calculando siguiente estado del juego...');
+}
 
+// Helpers para gestionar el bucle del juego
+let gameLoopId; // identificador del bucle del juego
+
+function gameLoop(){
+    update();
+    render();
+    next();
+}
+
+function initGameLoop() {
+    gameLoopId = setInterval(gameLoop, 1000/FRAME_PER_SECOND);
+    gameState = gameStateEnum.PLAY;
+}
+
+function stopGameLoop(){
+    clearInterval(gameLoopId);
+}
+
+// ------------------------------------------------------------------------------------------------------------
+// Inicialización del Motor de Juego
+// ------------------------------------------------------------------------------------------------------------
+
+function init() {
+    initGamesObjects();
+    drawBoard();
+    initGameLoop();
+}
+
+// Punto de entrada
+init();
