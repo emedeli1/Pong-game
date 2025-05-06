@@ -19,7 +19,7 @@ const NET_HEIGHT = 10;
 const NET_PADDING = 15;
 
 const PADDLE_RIGHT_COLOR = 'WHITE';
-const PADDLE_LEFT_COLOR = 'WHITE';
+const PADDLE_LEFT_COLOR = 'RED';
 const PADDLE_WIDTH = 20;
 const PADDLE_HEIGHT = 100;
 
@@ -113,6 +113,20 @@ function drawBall(ball) {
 // --------------------------------------------------------------------------------------------------------------
 // MOTOR DE JUEGO
 // --------------------------------------------------------------------------------------------------------------
+
+// Manejador de eventos del ratón (handle del ratón) ------------------------------------------------------------
+
+function initPaddleMovement() {
+    cvs.addEventListener('mousemove', (event)=>{
+        if (gameState !== gameStateEnum.PLAY) return;
+
+        const localPlayer = getPlayer(0);
+        const rect = cvs.getBoundingClientRect();
+
+        localPlayer.y = event.clientY - (localPlayer.height/2) - rect.top;
+    });
+}
+
 
 const CANVAS_WIDTH = cvs.width;
 const  CANVAS_HEIGHT = cvs.height;
@@ -338,6 +352,7 @@ function stopGameLoop(){
 function init() {
     initGamesObjects();
     drawBoard();
+    initPaddleMovement();
     initGameLoop();
 }
 
