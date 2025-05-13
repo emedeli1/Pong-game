@@ -20,6 +20,7 @@ const NET_PADDING = 15;
 
 const PADDLE_RIGHT_COLOR = 'WHITE';
 const PADDLE_LEFT_COLOR = 'WHITE';
+const PADDLE_ACTIVE_COLOR = 'RED';
 const PADDLE_WIDTH = 20;
 const PADDLE_HEIGHT = 100;
 
@@ -35,6 +36,28 @@ const gameStateEnum = {
     END: 3,
 };
 
+// --------------------------------------------------------------------------------------------------------------
+// Cliente Websocket (del network engine)
+// --------------------------------------------------------------------------------------------------------------
+
+const WEBSOCKET_SERVER=''; // 'ws://127.0.0.1:3000'
+let socket;
+
+function initServerConnection() {
+    // Iniciamos la conexión con el servidor de websocket (Motor de red)
+    socket = io(WEBSOCKET_SERVER);
+
+    // Solicitamos la incorporación del jugador
+    socket.emit('new player');
+
+    // Indicamos como atendemos el mensaje de conexión dle servidor (Motor de Red)
+    socket.on('connect', ()=> {
+        console.log(`Conexión de ${socket.id}`);
+    });
+
+    // Indicamos como actualizar el estado
+    socket.on('state', update);
+}
 
 // --------------------------------------------------------------------------------------------------------------
 // MOTOR DE JUEGO
@@ -46,12 +69,11 @@ function initPaddleMovement() {
     cvs.addEventListener('mousemove', (event)=>{
         if (gameState !== gameStateEnum.PLAY) return;
 
-        const localPlayer = getPlayer(0);
+        const localPlayer = players[socket.id];
         const rect = cvs.getBoundingClientRect();
 
         localPlayer.y = event.clientY - (localPlayer.height/2) - rect.top;
-        //mod loco:
-        //localPlayer.x = event.clientX - rect.left;
+        socket.emit('move player', localPlayer.y);
     });
 }
 
@@ -59,16 +81,6 @@ function initPaddleMovement() {
 const CANVAS_WIDTH = cvs.width;
 const  CANVAS_HEIGHT = cvs.height;
 
-//GENERIC HELPERS -----------------------------------------------------------------------------------------------
-
-
-function getRandomDirection() {
-    return Math.floor(Math.random()*2) === 0 ? -1 : 1;
-}
-
-function getPlayer(index) {
-    return players[index];
-}
 
 // OBJETOS DEL JUEGO --------------------------------------------------------------------------------------------
 
@@ -77,137 +89,105 @@ let gameState = gameStateEnum.SYNC;
 let players = {};
 let ball = {};
 
-//Inicializamos los objetos del juego
-function initGamesObjects() {
-    players[0] = {
-        x: 0,
-        y: CANVAS_HEIGHT/2 - PADDLE_HEIGHT/2,
-        width: PADDLE_WIDTH,
-        height: PADDLE_HEIGHT,
-        color: PADDLE_LEFT_COLOR,
-        score: 0,
-    };
-    
-    players[1] = {
-        x: CANVAS_WIDTH - PADDLE_WIDTH,
-        y: CANVAS_HEIGHT/2 - PADDLE_HEIGHT/2,
-        width: PADDLE_WIDTH,
-        height: PADDLE_HEIGHT,
-        color: PADDLE_RIGHT_COLOR,
-        score: 0,
-    };
-
-    newBall(true);
-}
-
-function newBall( init = false) {
-    
-    //Si la pelota ya esta definida (un tanto), cambiamos de sentido en el eje X
-    const directionX = init ? getRandomDirection() : (ball.velocityX > 0 ? -1 : 1); 
-
-    ball = {
-        x: CANVAS_WIDTH/2,
-        y: CANVAS_HEIGHT/2,
-        radius: BALL_RADIUS,
-        speed: BALL_VELOCITY,
-        velocityX: BALL_VELOCITY * directionX,
-        velocityY: BALL_VELOCITY * getRandomDirection(),
-        color: BALL_COLOR,
-    };
-}
-
 // BUCLE DE JUEGO --------------------------------------------------------------------------------------------------
 
-// UPDATE HELPERS --------------------------------------------------------------------------------------------------
+// UPDATE HELPERS 
 
-function collision(b, p) {
-    // Calculamos el collider de la pelota (hitbox)
-    b.top = b.y - b.radius;
-    b.bottom = b.y + b.radius;
-    b.left = b.x - b.radius;
-    b.right = b.x + b.radius;
+// function collision(b, p) {
+//     // Calculamos el collider de la pelota (hitbox)
+//     b.top = b.y - b.radius;
+//     b.bottom = b.y + b.radius;
+//     b.left = b.x - b.radius;
+//     b.right = b.x + b.radius;
 
-    //Calculamos el hitbox de la pala
-    p.top = p.y;
-    p.bottom = p.y + p.height;
-    p.left = p.x;
-    p.right = p.x + p.width;
+//     //Calculamos el hitbox de la pala
+//     p.top = p.y;
+//     p.bottom = p.y + p.height;
+//     p.left = p.x;
+//     p.right = p.x + p.width;
 
-    return b.right > p.left && 
-            b.left < p.right &&
-            b.bottom > p.top &&
-            b.top < p.bottom;
-}
+//     return b.right > p.left && 
+//             b.left < p.right &&
+//             b.bottom > p.top &&
+//             b.top < p.bottom;
+// }
 
-// IA del juego
-const COMPUTER_LEVEL = 0.1;
+// // IA del juego
+// const COMPUTER_LEVEL = 0.1;
 
-function updateNPC() {
-    const npc = getPlayer(1);
+// function updateNPC() {
+//     const npc = getPlayer(1);
 
-    npc.y += (ball.y - (npc.y + npc.height/2))* COMPUTER_LEVEL;
-}
+//     npc.y += (ball.y - (npc.y + npc.height/2))* COMPUTER_LEVEL;
+// }
 
-function update() {
-    //Si no estamos en modo play, saltamos la actualizacion
-    if (gameState !== gameStateEnum.PLAY) return;
+// function update() {
+//     //Si no estamos en modo play, saltamos la actualizacion
+//     if (gameState !== gameStateEnum.PLAY) return;
 
-    //Actualizamos posicion de la pelota
-    ball.x += ball.velocityX;
-    ball.y += ball.velocityY;
+//     //Actualizamos posicion de la pelota
+//     ball.x += ball.velocityX;
+//     ball.y += ball.velocityY;
 
-    //Actualizamos IA
-    updateNPC();
+//     //Actualizamos IA
+//     updateNPC();
 
-    //Si la pelota golpea los laterales del campo... rebotará...
-    const ballBottom = ball.y + ball.radius;
-    const ballTop = ball.y - ball.radius;
+//     //Si la pelota golpea los laterales del campo... rebotará...
+//     const ballBottom = ball.y + ball.radius;
+//     const ballTop = ball.y - ball.radius;
 
-    if(ballBottom > CANVAS_HEIGHT){
-        ball.y = CANVAS_HEIGHT - ball.radius;
-        ball.velocityY = -ball.velocityY;
-    } else if(ballTop < 0){
-        ball.y = ball.radius;
-        ball.velocityY = -ball.velocityY;
-    }
+//     if(ballBottom > CANVAS_HEIGHT){
+//         ball.y = CANVAS_HEIGHT - ball.radius;
+//         ball.velocityY = -ball.velocityY;
+//     } else if(ballTop < 0){
+//         ball.y = ball.radius;
+//         ball.velocityY = -ball.velocityY;
+//     }
 
-    // Si la pala golpea la pelota
-    let whatPlayer = (ball.x < CANVAS_WIDTH/2) ? getPlayer(0) : getPlayer(1);
+//     // Si la pala golpea la pelota
+//     let whatPlayer = (ball.x < CANVAS_WIDTH/2) ? getPlayer(0) : getPlayer(1);
 
-    if (collision(ball, whatPlayer)) {
-        //Calculamos en qué punto (pixel) de la pala ha solisionado: [-p.height/2, p.height/2]
-        let collidePoint = ball.y - (whatPlayer.y + whatPlayer.height/2);
+//     if (collision(ball, whatPlayer)) {
+//         //Calculamos en qué punto (pixel) de la pala ha solisionado: [-p.height/2, p.height/2]
+//         let collidePoint = ball.y - (whatPlayer.y + whatPlayer.height/2);
 
-        // Normalizamos el punto de colisión: [-1, 1]
-        collidePoint /= (whatPlayer.height/2);
+//         // Normalizamos el punto de colisión: [-1, 1]
+//         collidePoint /= (whatPlayer.height/2);
 
-        //Calculamso el ángulo de rebote (en radianes): [-PI/4, PI/4]
-        const angleRad = collidePoint * Math.PI/4;
+//         //Calculamso el ángulo de rebote (en radianes): [-PI/4, PI/4]
+//         const angleRad = collidePoint * Math.PI/4;
 
-        const directionX = (ball.x<CANVAS_WIDTH/2) ? 1 : -1;
+//         const directionX = (ball.x<CANVAS_WIDTH/2) ? 1 : -1;
 
-        // Calculamos la velocidad (speed) de la pelota en los ejes X e Y
-        ball.velocityX = ball.speed * Math.cos(angleRad) * directionX;
-        ball.velocityY = ball.speed * Math.sin(angleRad);
+//         // Calculamos la velocidad (speed) de la pelota en los ejes X e Y
+//         ball.velocityX = ball.speed * Math.cos(angleRad) * directionX;
+//         ball.velocityY = ball.speed * Math.sin(angleRad);
 
-        //Incrementamos la velocidad de la pelota cada vez que golpea la pala
-        ball.speed += BALL_DELTA_VELOCITY;
-    }
+//         //Incrementamos la velocidad de la pelota cada vez que golpea la pala
+//         ball.speed += BALL_DELTA_VELOCITY;
+//     }
 
-    // Si la pelota se sale por alguno de los laterales... tanto
-    const ballLeft = ball.x - ball.radius;
-    const ballRight = ball.x + ball.radius;
+//     // Si la pelota se sale por alguno de los laterales... tanto
+//     const ballLeft = ball.x - ball.radius;
+//     const ballRight = ball.x + ball.radius;
 
-    if (ballLeft < 0) {
-        console.log('Tanto para el jugador de la derecha!!!!');
-        getPlayer(1).score++;
-        newBall();
-    } else if (ballRight > CANVAS_WIDTH) {
-        console.log('Tanto para el jugador de la izquierda!!!!');
-        getPlayer(0).score++;
-        newBall();
-    }
+//     if (ballLeft < 0) {
+//         console.log('Tanto para el jugador de la derecha!!!!');
+//         getPlayer(1).score++;
+//         newBall();
+//     } else if (ballRight > CANVAS_WIDTH) {
+//         console.log('Tanto para el jugador de la izquierda!!!!');
+//         getPlayer(0).score++;
+//         newBall();
+//     }
 
+// }
+
+function update(gameObjects) {
+    players = gameObjects.players;
+    ball = gameObjects.ball;
+    gameState = gameObjects.gameState;
+    players[socket.id].color = PADDLE_ACTIVE_COLOR;
 }
 
 function render() {
@@ -224,8 +204,8 @@ function render() {
     if(gameState===gameStateEnum.PLAY) {
         drawBoard();
         drawScore(players);
-        for (let id in [0, 1]) {
-            drawPaddle(getPlayer(id));
+        for (let id in players) {
+            drawPaddle(players[id]);
         }
         drawBall(ball);
     }
@@ -233,8 +213,8 @@ function render() {
     if(gameState===gameStateEnum.END) {
         drawBoard();
         drawScore(players);
-        for (let id in [0, 1]) {
-            drawPaddle(getPlayer(id));
+        for (let id in players) {
+            drawPaddle(players[id]);
         }
         drawText('GAME OVER', CANVAS_WIDTH/3, CANVAS_HEIGHT/2);
     }
@@ -246,27 +226,28 @@ function next() {
     if (gameState===gameStateEnum.END) {
         console.log('Game over');
         stopGameLoop();
+        socket.disconnect();
         return;
     }
 
     //Si ha ganado alguien
-    if((getPlayer(0).score>=NUM_BALLS) || (getPlayer(1).score>=NUM_BALLS)) {
-        gameState = gameStateEnum.END;
-    }
+    // if((getPlayer(0).score>=NUM_BALLS) || (getPlayer(1).score>=NUM_BALLS)) {
+    //     gameState = gameStateEnum.END;
+    // }
 }
 
 // Helpers para gestionar el bucle del juego
 let gameLoopId; // identificador del bucle del juego
 
 function gameLoop(){
-    update();
+    // update();
     render();
     next();
 }
 
 function initGameLoop() {
     gameLoopId = setInterval(gameLoop, 1000/FRAME_PER_SECOND);
-    gameState = gameStateEnum.PLAY;
+    // gameState = gameStateEnum.PLAY;
 }
 
 function stopGameLoop(){
@@ -278,7 +259,7 @@ function stopGameLoop(){
 // ------------------------------------------------------------------------------------------------------------
 
 function init() {
-    initGamesObjects();
+    initServerConnection();
     drawBoard();
     initPaddleMovement();
     initGameLoop();
