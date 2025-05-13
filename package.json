@@ -1,0 +1,32 @@
+{
+  "name": "pong",
+  "version": "2.0.0",
+  "description": "Juego Pong Multijugador en red",
+  "main": "game-server.js",
+  "scripts": {
+    "start": "nodemon game-server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://rdg18@bitbucket.org/amador_rivas/pong.git"
+  },
+  "keywords": [
+    "sd",
+    "juego",
+    "pong",
+    "mutijugador"
+  ],
+  "author": "Raul Delicado",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://bitbucket.org/amador_rivas/pong/issues"
+  },
+  "homepage": "https://bitbucket.org/amador_rivas/pong#readme",
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}
